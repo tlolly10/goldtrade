@@ -1,0 +1,5 @@
+monitor/feed_config.json
+monitor/signals_log.json
+.vercel
+node_modules
+.DS_Store

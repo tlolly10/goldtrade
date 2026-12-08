@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Trade Journal &amp; Performance Sheet</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #222d40;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --gold: #f5b942;
+      --buy: #16c784;
+      --sell: #ea3943;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1340px; margin: 0 auto; display: grid; gap: 16px; }
+    header, .toolbar, .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { font-size: 1.25rem; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    a.btn, button, select, input {
+      background: #1b2434; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.84rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover, a.btn:hover { border-color: var(--gold); }
+    button.primary { background: var(--gold); color: #111; font-weight: 700; border-color: var(--gold); }
+    button.sm { padding: 4px 8px; font-size: 0.75rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .kpi { background: #0f1520; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi span { display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .kpi strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .day-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--border); background: #0f1520; cursor: pointer; color: var(--text); }
+    .pill.active { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: #1e293b; color: var(--muted); }
+    .badge.buy { background: var(--buy); color: #052e16; }
+    .badge.sell { background: var(--sell); color: #fff; }
+    .pos { color: var(--buy); font-weight: 700; }
+    .neg { color: var(--sell); font-weight: 700; }
+    .pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .modal-form { display: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .modal-form.open { display: grid; }
+    .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; cursor: text; }
+
+    @media (max-width: 768px) {
+      body { padding: 10px; overflow-x: hidden; }
+      header, .toolbar, .card { padding: 14px; }
+      h1 { font-size: 1.05rem; }
+      .controls { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      a.btn, button, select, input { min-height: 40px; font-size: 14px; width: 100%; justify-content: center; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .day-pills { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+      .pill { white-space: nowrap; flex: 0 0 auto; }
+      .table-wrap { -webkit-overflow-scrolling: touch; }
+      footer a { width: 100%; }
+    }
+
+    @media print {
+      body { background: #fff; color: #111; padding: 10px; }
+      header, .toolbar, .card, .kpi { background: #fff !important; border-color: #ccc !important; color: #111 !important; }
+      .no-print { display: none !important; }
+      th { color: #333 !important; border-bottom: 2px solid #333; }
+      td { border-bottom: 1px solid #ddd; color: #111 !important; }
+      .badge { border: 1px solid #999; color: #111 !important; background: #eee !important; }
+      .pos { color: #0a7b47 !important; }
+      .neg { color: #b91c1c !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>GOLD TRADE JOURNAL &amp; LEDGER</h1>
+        <p id="journalSub" class="muted">Tracks Entry, SL, TP, Exit, Before/After Move, Day-by-Day Win/Loss %</p>
+      </div>
+      <div class="controls no-print">
+        <a href="/" class="btn">&larr; Live Monitor</a>
+        <button id="toggleFormBtn">+ Log Trade</button>
+        <button id="exportCsvBtn">Export CSV</button>
+        <button id="exportPdfBtn" class="primary">Export PDF</button>
+      </div>
+    </header>
+
+    <div id="logTradeCard" class="card no-print" style="display:none;">
+      <strong style="color:var(--gold);">Log Manual Trade</strong>
+      <div class="modal-form open">
+        <div class="field"><label>Side</label><select id="fAction"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+        <div class="field"><label>Entry Price ($)</label><input id="fPrice" type="number" step="0.01" placeholder="3805.00" /></div>
+        <div class="field"><label>Stop Loss ($)</label><input id="fSl" type="number" step="0.01" placeholder="3790.00" /></div>
+        <div class="field"><label>Take Profit ($)</label><input id="fTp" type="number" step="0.01" placeholder="3835.00" /></div>
+        <div class="field"><label>Status</label><select id="fOutcome"><option value="OPEN">OPEN</option><option value="WIN (TP)">HIT TP</option><option value="LOSS (SL)">HIT SL</option></select></div>
+        <div class="field"><label>Exit Price (if closed)</label><input id="fExit" type="number" step="0.01" placeholder="Optional" /></div>
+        <div class="field"><label>Note</label><input id="fReason" type="text" placeholder="Breakout / Pullback" /></div>
+        <div class="field" style="display:flex;align-items:flex-end;"><button id="saveTradeBtn" class="primary" style="width:100%;justify-content:center;">Save Trade</button></div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><span>Trades Taken</span><strong id="kTotal">0</strong></div>
+      <div class="kpi"><span>Hit TP (Wins)</span><strong id="kWins" class="pos">0</strong></div>
+      <div class="kpi"><span>Hit SL (Losses)</span><strong id="kLosses" class="neg">0</strong></div>
+      <div class="kpi"><span>Open</span><strong id="kOpen">0</strong></div>
+      <div class="kpi"><span>Win Rate %</span><strong id="kWinPct">0%</strong></div>
+      <div class="kpi"><span>Loss Rate %</span><strong id="kLossPct">0%</strong></div>
+      <div class="kpi"><span>Net Return %</span><strong id="kNetPct">0%</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar no-print" style="padding:0;border:none;">
+        <div class="controls">
+          <strong style="color:var(--gold);font-size:0.88rem;">Day Filter:</strong>
+          <button id="allDaysBtn" class="sm">All Days</button>
+          <button id="prevDayBtn" class="sm">&larr; Prev Day</button>
+          <select id="daySelect"></select>
+          <button id="nextDayBtn" class="sm">Next Day &rarr;</button>
+        </div>
+        <div class="controls">
+          <label class="muted" for="sourceSelect">Source:</label>
+          <select id="sourceSelect">
+            <option value="all">All (Live + Verified Backtest)</option>
+            <option value="live">Live &amp; Manual Only</option>
+            <option value="backtest">Backtest History Only</option>
+          </select>
+          <label class="muted" for="pageSizeSelect">Rows/Page:</label>
+          <select id="pageSizeSelect">
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+      </div>
+      <div id="dayPills" class="day-pills no-print"></div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Entry Time</th>
+              <th>Exit Time</th>
+              <th>Source</th>
+              <th>Side</th>
+              <th>Entry</th>
+              <th>SL</th>
+              <th>TP</th>
+              <th>Exit</th>
+              <th>Before &rarr; After</th>
+              <th>Hit TP / SL</th>
+              <th>P&amp;L % (R)</th>
+              <th class="no-print">Update</th>
+            </tr>
+          </thead>
+          <tbody id="journalBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination no-print">
+        <span id="pageInfo" class="muted">Showing 0–0 of 0</span>
+        <div class="controls">
+          <button id="prevPageBtn" class="sm">&larr; Previous</button>
+          <span id="pageNumLabel" class="muted">Page 1 of 1</span>
+          <button id="nextPageBtn" class="sm">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <span class="muted">Need help reading the dashboard, probability grades, or TP1/TP2 runner rules?</span>
+      <a href="/docs" class="btn" style="border-color:var(--gold);color:var(--gold);font-weight:700;">System Documentation &amp; Trading Guide &rarr;</a>
+    </footer>
+  </div>
+
+  <script>
+    let allLive = [];
+    let allBacktest = [];
+    let selectedDay = "ALL";
+    let currentPage = 1;
+    let printingAll = false;
+
+    function getSourceFiltered() {
+      const src = document.getElementById("sourceSelect").value;
+      if (src === "live") return allLive.slice();
+      if (src === "backtest") return allBacktest.slice();
+      return allLive.concat(allBacktest);
+    }
+
+    function getUniqueDays(rows) {
+      const set = new Set(rows.map(r => r.date).filter(Boolean));
+      return Array.from(set).sort().reverse();
+    }
+
+    function renderDayControls(baseRows) {
+      const days = getUniqueDays(baseRows);
+      const sel = document.getElementById("daySelect");
+      const pills = document.getElementById("dayPills");
+      sel.innerHTML = `<option value="ALL">All Days (${baseRows.length} trades)</option>` +
+        days.map(d => {
+          const cnt = baseRows.filter(r => r.date === d).length;
+          return `<option value="${d}">${d} (${cnt})</option>`;
+        }).join("");
+      if (selectedDay !== "ALL" && !days.includes(selectedDay)) selectedDay = "ALL";
+      sel.value = selectedDay;
+
+      pills.innerHTML = `<button class="pill ${selectedDay === 'ALL' ? 'active' : ''}" onclick="setDay('ALL')">All Days</button>` +
+        days.slice(0, 14).map(d => `<button class="pill ${selectedDay === d ? 'active' : ''}" onclick="setDay('${d}')">${d}</button>`).join("");
+    }
+
+    window.setDay = function(day) {
+      selectedDay = day;
+      currentPage = 1;
+      renderJournal();
+    };
+
+    function renderJournal() {
+      const baseRows = getSourceFiltered().sort((a, b) => (b.entryTimeUtc || "").localeCompare(a.entryTimeUtc || ""));
+      renderDayControls(baseRows);
+
+      const rows = selectedDay === "ALL" ? baseRows : baseRows.filter(r => r.date === selectedDay);
+      const wins = rows.filter(r => (r.outcome || "").includes("WIN")).length;
+      const losses = rows.filter(r => (r.outcome || "").includes("LOSS")).length;
+      const open = rows.length - wins - losses;
+      const closed = wins + losses;
+      const winPct = closed > 0 ? ((wins * 100) / closed).toFixed(1) : "0.0";
+      const lossPct = closed > 0 ? ((losses * 100) / closed).toFixed(1) : "0.0";
+      const netPct = rows.reduce((acc, r) => acc + (Number(r.pnlPct) || 0), 0).toFixed(2);
+
+      document.getElementById("kTotal").textContent = rows.length;
+      document.getElementById("kWins").textContent = wins;
+      document.getElementById("kLosses").textContent = losses;
+      document.getElementById("kOpen").textContent = open;
+      document.getElementById("kWinPct").textContent = `${winPct}%`;
+      document.getElementById("kLossPct").textContent = `${lossPct}%`;
+      const netEl = document.getElementById("kNetPct");
+      netEl.textContent = `${Number(netPct) >= 0 ? "+" : ""}${netPct}%`;
+      netEl.className = Number(netPct) >= 0 ? "pos" : "neg";
+
+      const pageSize = printingAll ? Math.max(1, rows.length) : (parseInt(document.getElementById("pageSizeSelect").value, 10) || 20);
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * pageSize;
+      const pageRows = rows.slice(startIdx, startIdx + pageSize);
+
+      document.getElementById("pageInfo").textContent = rows.length
+        ? `Showing ${startIdx + 1}–${startIdx + pageRows.length} of ${rows.length} trades`
+        : "No trades recorded for this selection";
+      document.getElementById("pageNumLabel").textContent = `Page ${currentPage} of ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = currentPage <= 1;
+      document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+
+      const body = document.getElementById("journalBody");
+      body.innerHTML = pageRows.length ? pageRows.map(r => {
+        const out = r.outcome || "OPEN";
+        const outCls = out.includes("WIN") ? "pos" : (out.includes("LOSS") ? "neg" : "muted");
+        const exitStr = r.exitPrice > 0 ? `$${r.exitPrice}` : "--";
+        const beforeAfter = r.exitPrice > 0 ? `$${r.price} &rarr; $${r.exitPrice}` : `$${r.price} &rarr; Open`;
+        const pnlStr = out === "OPEN" ? "--" : `${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct}% (${r.rMultiple}R)`;
+        const isEditable = (r.source === "Manual Journal" || r.source.startsWith("Auto-Monitor") || r.source.startsWith("TradingView")) && out === "OPEN" && r.id;
+        const actionsHtml = isEditable
+          ? `<button class="sm" onclick="markTrade('${r.id}','WIN (TP)')">TP</button> <button class="sm" onclick="markTrade('${r.id}','LOSS (SL)')">SL</button>`
+          : `<span class="muted">--</span>`;
+        return `<tr>
+          <td>${r.date || "--"}</td>
+          <td>${r.entryTimeUtc || "--"}</td>
+          <td>${r.exitTimeUtc || "--"}</td>
+          <td>${r.source || "--"}</td>
+          <td><span class="badge ${r.action === 'BUY' ? 'buy' : 'sell'}">${r.action}</span></td>
+          <td>$${r.price}</td>
+          <td>$${r.stopLoss}</td>
+          <td>$${r.takeProfit}</td>
+          <td>${exitStr}</td>
+          <td>${beforeAfter}</td>
+          <td class="${outCls}">${out}</td>
+          <td class="${outCls}">${pnlStr}</td>
+          <td class="no-print">${actionsHtml}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="13" class="muted">No trades logged yet. Live signals and manual entries appear here automatically.</td></tr>`;
+    }
+
+    function getLocalTrades() {
+      try { return JSON.parse(localStorage.getItem("gold_journal_trades") || "[]"); } catch { return []; }
+    }
+    function setLocalTrades(arr) {
+      try { localStorage.setItem("gold_journal_trades", JSON.stringify(arr.slice(-200))); } catch {}
+    }
+
+    window.markTrade = async function(id, outcome) {
+      await fetch("/api/journal/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, outcome })
+      });
+      const local = getLocalTrades().map(t => {
+        if (t.id === id) {
+          const exPx = outcome === "WIN (TP)" ? Number(t.takeProfit) : Number(t.stopLoss);
+          const stopDist = Math.abs(Number(t.price) - Number(t.stopLoss));
+          const raw = t.action === "BUY" ? exPx - Number(t.price) : Number(t.price) - exPx;
+          const rMult = stopDist > 0 ? Math.round((raw / stopDist) * 100) / 100 : 0;
+          t.outcome = outcome;
+          t.exitPrice = exPx;
+          t.exitTimeUtc = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
+          t.rMultiple = rMult;
+          t.pnlPct = Math.round(rMult * 200) / 100;
+        }
+        return t;
+      });
+      setLocalTrades(local);
+      await loadJournal();
+    };
+
+    function exportCsv() {
+      const baseRows = getSourceFiltered().sort((a, b) => (b.entryTimeUtc || "").localeCompare(a.entryTimeUtc || ""));
+      const rows = selectedDay === "ALL" ? baseRows : baseRows.filter(r => r.date === selectedDay);
+      const headers = ["Date","EntryTimeUTC","ExitTimeUTC","Source","Side","Strategy","Probability","Entry","StopLoss","TakeProfit","ExitPrice","BeforeToAfter","Outcome","RMultiple","PnLPct","Reason"];
+      const csvRows = [headers.join(",")].concat(rows.map(r => {
+        const ba = r.exitPrice > 0 ? `${r.price} -> ${r.exitPrice}` : `${r.price} -> OPEN`;
+        const vals = [r.date, r.entryTimeUtc, r.exitTimeUtc, r.source, r.action, r.strategy, r.probability, r.price, r.stopLoss, r.takeProfit, r.exitPrice || "", ba, r.outcome, r.rMultiple, r.pnlPct, r.reason || ""];
+        return vals.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+      }));
+      const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gold_trade_journal_${selectedDay}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function loadJournal() {
+      const r = await fetch("/api/journal");
+      const data = await r.json();
+      const srvLive = Array.isArray(data.liveTrades) ? data.liveTrades : (data.liveTrades && data.liveTrades.value ? data.liveTrades.value : []);
+      const local = getLocalTrades();
+      const seen = new Set(srvLive.map(x => x.id));
+      allLive = srvLive.concat(local.filter(x => !seen.has(x.id)));
+      allBacktest = Array.isArray(data.backtestTrades) ? data.backtestTrades : (data.backtestTrades && data.backtestTrades.value ? data.backtestTrades.value : []);
+      renderJournal();
+    }
+
+    document.getElementById("daySelect").addEventListener("change", (e) => { selectedDay = e.target.value; currentPage = 1; renderJournal(); });
+    document.getElementById("allDaysBtn").addEventListener("click", () => window.setDay("ALL"));
+    document.getElementById("prevDayBtn").addEventListener("click", () => {
+      const days = getUniqueDays(getSourceFiltered());
+      if (!days.length) return;
+      if (selectedDay === "ALL") { window.setDay(days[0]); return; }
+      const idx = days.indexOf(selectedDay);
+      if (idx + 1 < days.length) window.setDay(days[idx + 1]);
+    });
+    document.getElementById("nextDayBtn").addEventListener("click", () => {
+      const days = getUniqueDays(getSourceFiltered());
+      if (!days.length || selectedDay === "ALL") return;
+      const idx = days.indexOf(selectedDay);
+      if (idx > 0) window.setDay(days[idx - 1]);
+    });
+    document.getElementById("sourceSelect").addEventListener("change", () => { currentPage = 1; renderJournal(); });
+    document.getElementById("pageSizeSelect").addEventListener("change", () => { currentPage = 1; renderJournal(); });
+    document.getElementById("prevPageBtn").addEventListener("click", () => { if (currentPage > 1) { currentPage--; renderJournal(); } });
+    document.getElementById("nextPageBtn").addEventListener("click", () => { currentPage++; renderJournal(); });
+    document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+    document.getElementById("exportPdfBtn").addEventListener("click", () => {
+      printingAll = true;
+      renderJournal();
+      window.print();
+      printingAll = false;
+      renderJournal();
+    });
+    document.getElementById("toggleFormBtn").addEventListener("click", () => {
+      const el = document.getElementById("logTradeCard");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    });
+    document.getElementById("saveTradeBtn").addEventListener("click", async () => {
+      const price = parseFloat(document.getElementById("fPrice").value);
+      const sl = parseFloat(document.getElementById("fSl").value);
+      const tp = parseFloat(document.getElementById("fTp").value);
+      if (!price || !sl || !tp) { alert("Enter Entry, Stop Loss, and Take Profit prices."); return; }
+      const outcome = document.getElementById("fOutcome").value;
+      const exVal = parseFloat(document.getElementById("fExit").value);
+      const exitPrice = exVal > 0 ? exVal : (outcome === "WIN (TP)" ? tp : (outcome === "LOSS (SL)" ? sl : 0));
+      const res = await fetch("/api/journal/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: document.getElementById("fAction").value,
+          price, sl, tp, outcome, exitPrice,
+          reason: document.getElementById("fReason").value || "Manual journal trade"
+        })
+      });
+      const added = await res.json();
+      if (added && added.trade) {
+        const local = getLocalTrades();
+        local.push(added.trade);
+        setLocalTrades(local);
+      }
+      document.getElementById("logTradeCard").style.display = "none";
+      await loadJournal();
+    });
+
+    loadJournal();
+    setInterval(loadJournal, 20000);
+  </script>
+</body>
+</html>

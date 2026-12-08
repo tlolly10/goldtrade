@@ -1,0 +1,9 @@
+{
+  "name": "gold-signal-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gold (OANDA:XAUUSD) Dual-Strategy Signal Monitor, Trade Journal & Vercel Serverless App",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

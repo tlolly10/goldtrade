@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/journal", "destination": "/journal.html" },
+    { "source": "/docs", "destination": "/docs.html" },
+    { "source": "/webhook", "destination": "/api/webhook" }
+  ]
+}

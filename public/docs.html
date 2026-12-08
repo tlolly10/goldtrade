@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Signal Monitor — Documentation &amp; User Guide</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #222d40;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --gold: #f5b942;
+      --buy: #16c784;
+      --sell: #ea3943;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); padding: 20px; line-height: 1.6;
+    }
+    .container { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+    header, .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px;
+    }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { font-size: 1.3rem; color: var(--gold); }
+    h2 { font-size: 1.05rem; color: var(--gold); margin-bottom: 10px; }
+    h3 { font-size: 0.92rem; color: #fff; margin: 12px 0 6px; }
+    p, li { font-size: 0.9rem; color: var(--text); }
+    ul, ol { padding-left: 20px; display: grid; gap: 6px; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    a.btn {
+      background: #1b2434; color: var(--gold); border: 1px solid var(--gold);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; text-decoration: none; font-weight: 600;
+    }
+    .pill-buy { color: var(--buy); font-weight: 700; }
+    .pill-sell { color: var(--sell); font-weight: 700; }
+    code { background: #0f1520; padding: 2px 6px; border-radius: 5px; color: var(--gold); font-size: 0.84rem; }
+    @media (max-width: 768px) {
+      body { padding: 10px; overflow-x: hidden; }
+      header, .card { padding: 14px; }
+      h1 { font-size: 1.05rem; }
+      header > div:last-child { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      a.btn { text-align: center; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>GOLD SIGNAL MONITOR — DOCUMENTATION &amp; TRADING GUIDE</h1>
+        <p class="muted">How the system works, what every section means, and step-by-step execution rules</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <a href="/" class="btn">&larr; Live Monitor</a>
+        <a href="/journal" class="btn">Trade Journal &rarr;</a>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>1. Price Feed &amp; OANDA / MT5 Alignment</h2>
+      <ul>
+        <li><strong>Spot XAU/USD Sync (Default):</strong> Aligns live candle prices with real Spot <code>XAU/USD</code> so Entry, Stop Loss, and Take Profit match OANDA and MT5 instead of COMEX Futures (<code>GC=F</code>).</li>
+        <li><strong>Native OANDA REST v20 (Optional):</strong> Click <code>OANDA Token</code> on the dashboard header, choose Practice or Live, and paste your free OANDA Personal Access Token to stream <code>XAU_USD</code> candles directly from OANDA.</li>
+        <li><strong>Live OANDA:XAUUSD Chart:</strong> Embedded directly on the home dashboard and synced to your active <code>15M</code> or <code>1H</code> timeframe.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>2. How to Take a Trade (Step-by-Step)</h2>
+      <ol>
+        <li><strong>Set Your Balance:</strong> Type your trading balance in the <code>Balance $</code> box (defaults to <code>$100</code>).</li>
+        <li><strong>Wait for a Callout:</strong> When all quality and strategy rules align, the top banner switches from <code>MONITORING</code> to <span class="pill-buy">BUY CALLOUT</span> or <span class="pill-sell">SELL CALLOUT</span> and plays an alert sound.</li>
+        <li><strong>Follow the Mixed Capitalization Rule by Probability Grade:</strong>
+          <ul>
+            <li><span class="pill-buy">HIGH (75–100)</span>: Risk <strong>3%</strong> of your balance. Enter at <strong>Entry</strong>, place <strong>Stop Loss</strong>, close <strong>50%</strong> at <strong>TP1 (1:2)</strong>, move Stop Loss to breakeven <em>only after TP1 hits</em>, and let the remaining <strong>50%</strong> ride to <strong>TP2 Runner (1:3)</strong>.</li>
+            <li><strong>MEDIUM (55–74)</strong>: Risk <strong>2%</strong> of your balance. Enter at <strong>Entry</strong>, place <strong>Stop Loss</strong>, and close <strong>100%</strong> at <strong>TP1 (1:2)</strong>.</li>
+            <li><span class="pill-sell">LOW (&lt; 55)</span>: Automatically blocked on <code>15M</code> to protect your capital.</li>
+          </ul>
+        </li>
+        <li><strong>Use Fractional Sizing:</strong> Read <code>Mixed Size / Risk</code> on the banner (e.g., <code>3% ($3.00) • 0.250 oz</code>) and match it on your broker using micro/cent sizing.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>3. What Every Section on the Dashboard Means</h2>
+      <h3>Top Callout Banner</h3>
+      <p>Shows current market state (<code>MONITORING</code>, <code>BUY</code>, <code>SELL</code>), the <strong>0–100 Probability Score</strong>, and exact <strong>Entry</strong>, <strong>Stop Loss</strong>, <strong>TP1 (1:2)</strong>, <strong>TP2 Runner (1:3)</strong>, and <strong>Mixed Size / Risk</strong>.</p>
+      <h3>Strategy Condition Fit Meter</h3>
+      <ul>
+        <li><strong>[Quality] Macro Regime (Non-Mixed):</strong> Requires <code>Price</code> and <code>EMA 50</code> to both sit above <code>EMA 200</code> (Uptrend) or both below (Downtrend). Blocks directionless chop.</li>
+        <li><strong>[Quality] 15m Volatility Cap (ATR &le; $12.50):</strong> Skips abnormal news spikes that sweep stop losses.</li>
+        <li><strong>[Quality] London Open Guard (ADX &ge; 22 if &lt; 11 UTC):</strong> Filters weak early-London fakeouts.</li>
+        <li><strong>[Breakout] Rules:</strong> Marks the Asian range (<code>00:00–07:00 UTC</code>), watches London/NY hours (<code>07:00–15:59 UTC</code>), requires <code>ADX &gt; 18</code>, <code>15m Anti-Exhaustion Guard</code>, and a breakout close aligned with <code>EMA 50</code>.</li>
+        <li><strong>[Pullback] Rules:</strong> Watches <code>07:00–17:59 UTC</code> for <code>ADX &gt; 20</code>, <code>EMA 20</code> vs <code>EMA 50</code> + Session <code>VWAP</code> alignment, and an <code>RSI(14)</code> pullback trigger.</li>
+      </ul>
+      <h3>Live Indicator Telemetry</h3>
+      <ul>
+        <li><strong>Price:</strong> Current live Spot XAU/USD (or OANDA) price.</li>
+        <li><strong>ATR (14):</strong> Volatility gauge used to calculate Stop Loss (<code>1.5 &times; ATR</code>), TP1 (<code>3.0 &times; ATR</code>), and TP2 (<code>4.5 &times; ATR</code>).</li>
+        <li><strong>ADX (14):</strong> Trend strength (&gt;18–20 = trending, &lt;18 = sideways chop).</li>
+        <li><strong>RSI (14):</strong> Momentum oscillator used to time continuation pullbacks.</li>
+        <li><strong>EMA 20 / 50 &amp; Macro / VWAP:</strong> Trend structure and institutional fair value.</li>
+      </ul>
+      <h3>Signal Log, Backtest Benchmark &amp; Trade Journal</h3>
+      <p>Every callout and TradingView webhook is logged and automatically graded as <strong>WIN (TP)</strong> or <strong>LOSS (SL)</strong>. Open <a href="/journal" style="color:var(--gold);">/journal</a> anytime for day-by-day switching, 20-row pagination, Win/Loss %, and <strong>CSV / PDF</strong> exports.</p>
+    </div>
+
+    <div class="card">
+      <h2>4. TradingView Pine Script v6</h2>
+      <p>Copy <code>tradingview/gold_signal_strategy.pine</code> starting strictly from <code>//@version=6</code> down to the last line (never include markdown triple-backticks) and paste into TradingView's Pine Editor on <code>OANDA:XAUUSD</code>.</p>
+    </div>
+  </div>
+</body>
+</html>

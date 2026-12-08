@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Signal Monitor &amp; TradingView Callout</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #222d40;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --gold: #f5b942;
+      --buy: #16c784;
+      --sell: #ea3943;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .container { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; min-width: 0; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 16px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    }
+    .title-wrap h1 { font-size: 1.25rem; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+    .title-wrap p { font-size: 0.85rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, input {
+      background: #1b2434; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; cursor: pointer;
+    }
+    button:hover { border-color: var(--gold); }
+    button.primary { background: var(--gold); color: #111; font-weight: 600; border-color: var(--gold); }
+    .callout {
+      padding: 20px; border-radius: 12px; border: 2px solid var(--border); background: var(--card);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .callout.buy { border-color: var(--buy); background: rgba(22, 199, 132, 0.1); }
+    .callout.sell { border-color: var(--sell); background: rgba(234, 57, 67, 0.1); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.04em; background: #1e293b; color: var(--muted);
+    }
+    .badge.buy { background: var(--buy); color: #052e16; }
+    .badge.sell { background: var(--sell); color: #fff; }
+    .levels { display: flex; gap: 20px; flex-wrap: wrap; }
+    .level-box span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .level-box strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; min-width: 0; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; min-width: 0;
+    }
+    .card h2 { font-size: 0.95rem; color: var(--gold); margin-bottom: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .metric { background: #0f1520; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .metric strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .checklist { display: grid; gap: 8px; }
+    .check-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 8px; background: #0f1520; border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .check-pass { color: var(--buy); font-weight: 700; }
+    .check-fail { color: var(--muted); }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    .pos { color: var(--buy); }
+    .neg { color: var(--sell); }
+    code { background: #0f1520; padding: 3px 6px; border-radius: 6px; font-size: 0.8rem; color: var(--gold); word-break: break-all; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+
+    @media (max-width: 768px) {
+      body { padding: 10px; }
+      header, .card, .callout { padding: 14px; }
+      .title-wrap h1 { font-size: 1.05rem; }
+      .controls { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .controls label { grid-column: 1 / -1; margin-bottom: -4px; }
+      #acctBalance, #feedSelect, #strategySelect, .controls a { grid-column: 1 / -1; width: 100% !important; text-align: center; }
+      select, button, input { min-height: 42px; font-size: 15px; width: 100%; }
+      .levels { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      #tvChartBox { height: 320px !important; }
+      .check-item { flex-direction: column; align-items: flex-start; gap: 4px; }
+      footer a { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>GOLD SIGNAL MONITOR (OANDA:XAUUSD / SPOT)</h1>
+        <p id="statusLine">Connecting to live monitor...</p>
+      </div>
+      <div class="controls">
+        <label class="muted" for="acctBalance">Balance $</label>
+        <input id="acctBalance" type="number" value="100" min="10" step="10" style="width:84px; cursor:text;" />
+        <select id="feedSelect" title="Price Feed">
+          <option value="spot_sync">Spot XAUUSD (OANDA/MT5 Sync)</option>
+          <option value="oanda">Native OANDA v20 (Token)</option>
+          <option value="futures">COMEX Futures (GC=F)</option>
+        </select>
+        <button id="oandaBtn">OANDA Token</button>
+        <select id="strategySelect"></select>
+        <select id="timeframeSelect">
+          <option value="1h">1H</option>
+          <option value="15m">15M</option>
+        </select>
+        <button id="soundToggle">Sound: ON</button>
+        <button id="refreshBtn" class="primary">Scan Now</button>
+        <button id="testSignalBtn">Test Callout</button>
+        <a href="/journal" style="background:#1b2434;color:var(--gold);border:1px solid var(--gold);border-radius:8px;padding:8px 12px;font-size:0.85rem;text-decoration:none;font-weight:600;">Trade Journal &amp; Export &rarr;</a>
+      </div>
+    </header>
+
+    <div id="oandaPanel" class="card" style="display:none;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div>
+          <strong style="color:var(--gold);">OANDA REST v20 Feed (Optional — Spot Sync is active without a key)</strong>
+          <p class="muted">Paste a free OANDA fxTrade Practice Personal Access Token to stream candles directly from OANDA servers.</p>
+        </div>
+        <div class="controls">
+          <select id="oandaEnv">
+            <option value="practice">Practice (api-fxpractice.oanda.com)</option>
+            <option value="live">Live (api-fxtrade.oanda.com)</option>
+          </select>
+          <input id="oandaTokenInput" type="password" placeholder="Paste OANDA Bearer Token..." style="width:240px;cursor:text;" />
+          <button id="saveOandaBtn" class="primary">Connect OANDA</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="calloutBanner" class="callout">
+      <div>
+        <span id="calloutBadge" class="badge">WAITING</span>
+        <span id="probBadge" class="badge" style="margin-left:6px;">PROBABILITY: --</span>
+        <h2 id="calloutTitle" style="margin-top:8px; font-size:1.35rem;">Scanning Gold for setup match...</h2>
+        <p id="calloutReason" class="muted" style="margin-top:4px;">Evaluating live candles against strategy criteria.</p>
+      </div>
+      <div class="levels">
+        <div class="level-box"><span>Current / Entry</span><strong id="lvlEntry">--</strong></div>
+        <div class="level-box"><span>Stop Loss</span><strong id="lvlSl" style="color:var(--sell)">--</strong></div>
+        <div class="level-box"><span>TP1 (50% @ 1:2)</span><strong id="lvlTp" style="color:var(--buy)">--</strong></div>
+        <div class="level-box"><span>TP2 Runner (1:3)</span><strong id="lvlTp2" style="color:var(--gold)">--</strong></div>
+        <div class="level-box"><span>Mixed Size / Risk</span><strong id="lvlSize">--</strong></div>
+      </div>
+    </section>
+
+    <div class="card" style="padding:12px;">
+      <h2 style="margin-bottom:8px;">Live TradingView Chart (OANDA:XAUUSD) <span id="feedLabelBadge" class="muted">--</span></h2>
+      <div id="tvChartBox" style="height:420px;width:100%;border-radius:8px;overflow:hidden;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Strategy Condition Fit Meter <span id="fitScore" class="muted">0/0 passed</span></h2>
+        <div id="checklist" class="checklist"></div>
+      </div>
+
+      <div class="card">
+        <h2>Live Indicator Telemetry <span id="barTime" class="muted">--</span></h2>
+        <div class="metrics">
+          <div class="metric"><span id="mPriceLabel">Price (Spot XAUUSD)</span><strong id="mPrice">--</strong></div>
+          <div class="metric"><span>ATR (14)</span><strong id="mAtr">--</strong></div>
+          <div class="metric"><span>ADX (14)</span><strong id="mAdx">--</strong></div>
+          <div class="metric"><span>RSI (14)</span><strong id="mRsi">--</strong></div>
+          <div class="metric"><span>EMA 20 / 50</span><strong id="mEmas">--</strong></div>
+          <div class="metric"><span>Macro / VWAP</span><strong id="mVwap">--</strong></div>
+        </div>
+        <p class="muted" style="margin-top:12px;">
+          TradingView Webhook URL: <code id="webhookUrl">http://localhost:8765/webhook</code>
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Signal &amp; Webhook Call Log <span id="outcomeSummary" class="muted">0 Wins • 0 Losses • 0 Open</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Time (UTC)</th><th>Source</th><th>Action</th><th>Probability</th><th>Strategy</th><th>Entry</th><th>Stop Loss</th><th>Take Profit</th><th>Outcome</th><th>Reason</th></tr>
+          </thead>
+          <tbody id="signalLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Backtest Benchmark (Real GC=F Data, 1% Risk/Trade, $0.40/oz Spread)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>TF</th><th>Strategy</th><th>Trades</th><th>Win %</th><th>Profit Factor</th><th>Net Return %</th><th>Max DD %</th><th>OOS Return %</th><th>Score</th></tr>
+          </thead>
+          <tbody id="backtestBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-color:var(--gold);">
+      <div>
+        <strong style="color:var(--gold);">New to the dashboard or want the exact step-by-step trading rules?</strong>
+        <p class="muted">Explains every section, indicator, 0–100 probability score, and how to take trades using the mixed sizing plan.</p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="/journal" style="background:#1b2434;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:0.86rem;text-decoration:none;font-weight:600;">Trade Journal</a>
+        <a href="/docs" style="background:var(--gold);color:#111;border:1px solid var(--gold);border-radius:8px;padding:10px 16px;font-size:0.86rem;text-decoration:none;font-weight:700;">System Documentation &amp; Trading Guide &rarr;</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    let soundOn = true;
+    let lastSignalKey = "";
+    let currentChartTf = "";
+
+    function loadTvChart(tf) {
+      if (currentChartTf === tf || typeof TradingView === "undefined") return;
+      currentChartTf = tf;
+      const box = document.getElementById("tvChartBox");
+      box.innerHTML = "";
+      new TradingView.widget({
+        autosize: true,
+        symbol: "OANDA:XAUUSD",
+        interval: tf === "1h" ? "60" : "15",
+        timezone: "Etc/UTC",
+        theme: "dark",
+        style: "1",
+        locale: "en",
+        toolbar_bg: "#131a26",
+        enable_publishing: false,
+        hide_side_toolbar: false,
+        allow_symbol_change: true,
+        container_id: "tvChartBox"
+      });
+    }
+
+    function playBeep(action) {
+      if (!soundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = action === "BUY" ? 880 : 520;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+      } catch (e) {}
+    }
+
+    function renderState(data) {
+      const ev = data.currentEvaluation;
+      document.getElementById("statusLine").textContent =
+        `Polling ${data.symbol} (${data.timeframe}) • ${data.feedLabel || "Spot Sync"} • Last scan: ${data.lastScanUtc}`;
+      document.getElementById("feedLabelBadge").textContent = data.feedLabel || "OANDA:XAUUSD Chart";
+      document.getElementById("mPriceLabel").textContent = `Price (${data.symbol})`;
+      document.getElementById("feedSelect").value = data.feedMode || "spot_sync";
+      if (data.oandaEnv) document.getElementById("oandaEnv").value = data.oandaEnv;
+      loadTvChart(data.timeframe);
+
+      const banner = document.getElementById("calloutBanner");
+      const badge = document.getElementById("calloutBadge");
+      const probBadge = document.getElementById("probBadge");
+      banner.className = "callout " + (ev.Action === "BUY" ? "buy" : ev.Action === "SELL" ? "sell" : "");
+      badge.className = "badge " + (ev.Action === "BUY" ? "buy" : ev.Action === "SELL" ? "sell" : "");
+      badge.textContent = ev.Action === "NONE" ? "MONITORING" : `${ev.Action} CALLOUT`;
+
+      const pGrade = ev.ProbabilityGrade || "LOW";
+      const pScore = ev.ProbabilityScore || 0;
+      probBadge.className = "badge " + (pGrade === "HIGH" ? "buy" : (pGrade === "LOW" ? "sell" : ""));
+      probBadge.textContent = `${pGrade} PROBABILITY • ${pScore}/100`;
+
+      document.getElementById("calloutTitle").textContent =
+        ev.Action === "NONE"
+          ? `Gold @ $${ev.Price} — Waiting for setup (${ev.MacroRegime || "Mixed"} regime)`
+          : `${ev.Action} GOLD @ $${ev.Price} (${pGrade} ${pScore}/100)`;
+      document.getElementById("calloutReason").textContent = ev.Reason;
+
+      document.getElementById("lvlEntry").textContent = `$${ev.Price}`;
+      document.getElementById("lvlSl").textContent = ev.StopLoss > 0 ? `$${ev.StopLoss}` : "--";
+      document.getElementById("lvlTp").textContent = ev.TakeProfit > 0 ? `$${ev.TakeProfit}` : "--";
+      document.getElementById("lvlTp2").textContent = ev.RunnerTakeProfit > 0 ? `$${ev.RunnerTakeProfit}` : (pGrade === "HIGH" ? "1:3 + BE" : "--");
+
+      const bal = Math.max(10, parseFloat(document.getElementById("acctBalance").value) || 100);
+      const riskPct = pGrade === "HIGH" ? 0.03 : 0.02;
+      const riskDollars = (bal * riskPct).toFixed(2);
+      const stopDist = (ev.StopLoss > 0) ? Math.abs(ev.Price - ev.StopLoss) : (ev.Atr * 1.5);
+      const sizeOz = stopDist > 0 ? (riskDollars / stopDist).toFixed(3) : "--";
+      document.getElementById("lvlSize").textContent = `${(riskPct * 100).toFixed(0)}% ($${riskDollars}) • ${sizeOz} oz`;
+
+      document.getElementById("barTime").textContent = ev.TimeUtc;
+      document.getElementById("mPrice").textContent = `$${ev.Price}`;
+      document.getElementById("mAtr").textContent = `$${ev.Atr}`;
+      document.getElementById("mAdx").textContent = ev.Adx;
+      document.getElementById("mRsi").textContent = ev.Rsi;
+      document.getElementById("mEmas").textContent = `${ev.EmaFast} / ${ev.EmaSlow}`;
+      document.getElementById("mVwap").textContent = `${ev.MacroRegime || "--"} / $${ev.Vwap}`;
+
+      const cl = ev.Checklist || [];
+      const passedCount = cl.filter(c => c.Passed).length;
+      document.getElementById("fitScore").textContent = `${passedCount}/${cl.length} criteria met`;
+      document.getElementById("checklist").innerHTML = cl.map(c => `
+        <div class="check-item">
+          <div>
+            <span class="${c.Passed ? 'check-pass' : 'check-fail'}">${c.Passed ? 'PASS' : 'WAIT'}</span>
+            <strong style="margin-left:8px;">${c.Name}</strong>
+          </div>
+          <span class="muted">${c.Detail}</span>
+        </div>
+      `).join("");
+
+      const stratSel = document.getElementById("strategySelect");
+      if (stratSel.options.length === 0 && data.strategies) {
+        data.strategies.forEach(s => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = s.name;
+          stratSel.appendChild(opt);
+        });
+      }
+      stratSel.value = data.strategyId;
+      document.getElementById("timeframeSelect").value = data.timeframe;
+
+      const logBody = document.getElementById("signalLogBody");
+      const logs = data.signalLog || [];
+      const winsCount = logs.filter(l => (l.outcome || "").startsWith("WIN")).length;
+      const lossCount = logs.filter(l => (l.outcome || "").startsWith("LOSS")).length;
+      const openCount = logs.length - winsCount - lossCount;
+      document.getElementById("outcomeSummary").textContent = `${winsCount} Wins • ${lossCount} Losses • ${openCount} Open`;
+
+      logBody.innerHTML = logs.length
+        ? logs.slice().reverse().map(l => {
+          const out = l.outcome || "OPEN";
+          const outClass = out.startsWith("WIN") ? "pos" : (out.startsWith("LOSS") ? "neg" : "muted");
+          const prob = l.probability || "--";
+          const probClass = prob.startsWith("HIGH") ? "buy" : (prob.startsWith("LOW") ? "sell" : "");
+          return `
+          <tr>
+            <td>${l.timeUtc}</td>
+            <td>${l.source}</td>
+            <td><span class="badge ${l.action === 'BUY' ? 'buy' : 'sell'}">${l.action}</span></td>
+            <td><span class="badge ${probClass}">${prob}</span></td>
+            <td>${l.strategy}</td>
+            <td>$${l.price}</td>
+            <td>$${l.stopLoss}</td>
+            <td>$${l.takeProfit}</td>
+            <td class="${outClass}"><strong>${out}</strong></td>
+            <td class="muted">${l.reason}</td>
+          </tr>`;
+        }).join("")
+        : `<tr><td colspan="10" class="muted">No BUY/SELL callouts fired yet. Waiting for criteria match or TradingView webhook.</td></tr>`;
+
+      if (ev.Action !== "NONE") {
+        const key = `${ev.Timestamp}-${ev.Action}-${ev.StrategyId}`;
+        if (key !== lastSignalKey) {
+          lastSignalKey = key;
+          playBeep(ev.Action);
+        }
+      }
+
+      const btBody = document.getElementById("backtestBody");
+      const btRows = Array.isArray(data.backtestResults)
+        ? data.backtestResults
+        : (data.backtestResults && Array.isArray(data.backtestResults.value) ? data.backtestResults.value : []);
+      if (btRows.length) {
+        btBody.innerHTML = btRows.map(r => `
+          <tr>
+            <td>${r.Timeframe}</td>
+            <td>${r.StrategyName}</td>
+            <td>${r.Trades}</td>
+            <td>${r.WinRatePct}%</td>
+            <td>${r.ProfitFactor}</td>
+            <td class="${r.NetReturnPct >= 0 ? 'pos' : 'neg'}">${r.NetReturnPct}%</td>
+            <td>${r.MaxDrawdownPct}%</td>
+            <td class="${r.OosReturnPct >= 0 ? 'pos' : 'neg'}">${r.OosReturnPct}%</td>
+            <td><strong>${r.CompositeScore}</strong></td>
+          </tr>`).join("");
+      }
+    }
+
+    function getSavedCfg() {
+      try { return JSON.parse(localStorage.getItem("gold_cfg") || "{}"); } catch { return {}; }
+    }
+    function saveCfg(patch) {
+      const cur = Object.assign(getSavedCfg(), patch);
+      try { localStorage.setItem("gold_cfg", JSON.stringify(cur)); } catch {}
+      return cur;
+    }
+
+    async function fetchState() {
+      const cfg = getSavedCfg();
+      if (cfg.acctBalance) document.getElementById("acctBalance").value = cfg.acctBalance;
+      const hasOverride = cfg.strategyId || cfg.timeframe || cfg.feedMode || cfg.oandaToken;
+      const r = hasOverride
+        ? await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) })
+        : await fetch("/api/state");
+      const data = await r.json();
+      if ((!data.signalLog || !data.signalLog.length)) {
+        try {
+          const localSigs = JSON.parse(localStorage.getItem("gold_journal_trades") || "[]");
+          if (localSigs.length) data.signalLog = localSigs;
+        } catch {}
+      }
+      renderState(data);
+    }
+
+    async function updateConfig() {
+      const strategyId = document.getElementById("strategySelect").value;
+      const timeframe = document.getElementById("timeframeSelect").value;
+      const feedMode = document.getElementById("feedSelect").value;
+      const cfg = saveCfg({ strategyId, timeframe, feedMode });
+      const r = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cfg)
+      });
+      renderState(await r.json());
+    }
+
+    document.getElementById("acctBalance").addEventListener("input", () => {
+      saveCfg({ acctBalance: document.getElementById("acctBalance").value });
+      fetchState();
+    });
+    document.getElementById("feedSelect").addEventListener("change", () => {
+      if (document.getElementById("feedSelect").value === "oanda") {
+        document.getElementById("oandaPanel").style.display = "block";
+      }
+      updateConfig();
+    });
+    document.getElementById("oandaBtn").addEventListener("click", () => {
+      const p = document.getElementById("oandaPanel");
+      p.style.display = p.style.display === "none" ? "block" : "none";
+    });
+    document.getElementById("saveOandaBtn").addEventListener("click", async () => {
+      const oandaToken = document.getElementById("oandaTokenInput").value.trim();
+      const oandaEnv = document.getElementById("oandaEnv").value;
+      if (!oandaToken) { alert("Paste your OANDA Practice or Live API token first."); return; }
+      const cfg = saveCfg({ feedMode: "oanda", oandaEnv, oandaToken });
+      const r = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cfg)
+      });
+      const data = await r.json();
+      if (data.error) { alert("OANDA connection error: " + data.error); return; }
+      document.getElementById("oandaPanel").style.display = "none";
+      renderState(data);
+    });
+    document.getElementById("strategySelect").addEventListener("change", updateConfig);
+    document.getElementById("timeframeSelect").addEventListener("change", updateConfig);
+    document.getElementById("refreshBtn").addEventListener("click", async () => {
+      const cfg = getSavedCfg();
+      const r = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cfg)
+      });
+      renderState(await r.json());
+    });
+    document.getElementById("testSignalBtn").addEventListener("click", async () => {
+      const r = await fetch("/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "BUY",
+          symbol: "XAUUSD",
+          price: 3802.50,
+          sl: 3784.00,
+          tp: 3839.50,
+          strategy: "Simulated Test Callout",
+          probability: "HIGH (85/100)",
+          reason: "Manual test trigger from dashboard"
+        })
+      });
+      const hookRes = await r.json();
+      if (hookRes && hookRes.signal) {
+        try {
+          const arr = JSON.parse(localStorage.getItem("gold_journal_trades") || "[]");
+          arr.push(hookRes.signal);
+          localStorage.setItem("gold_journal_trades", JSON.stringify(arr.slice(-100)));
+        } catch {}
+      }
+      await fetchState();
+      playBeep("BUY");
+    });
+    document.getElementById("soundToggle").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = `Sound: ${soundOn ? "ON" : "OFF"}`;
+    });
+
+    fetchState();
+    setInterval(fetchState, 15000);
+  </script>
+</body>
+</html>
